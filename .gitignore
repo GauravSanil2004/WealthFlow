@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+# Secrets and local financial data
+.env
+expenses.db
+expenses.db-shm
+expenses.db-wal
+*.sqlite
+*.sqlite3
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

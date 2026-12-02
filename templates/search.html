@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">WEALTHFLOW SEARCH</div><h1>Search results</h1><p>{{ result_count }} result(s) for <strong class="search-query">“{{ query }}”</strong></p></div><a class="btn btn-soft" href="{{ url_for('dashboard') }}">← Dashboard</a></div>
+{% if transactions %}
+<section class="panel search-results-panel"><div class="panel-heading"><div><h2>Transactions</h2><p>Matching descriptions, categories and payment methods</p></div><a class="text-link" href="{{ url_for('transactions', q=query) }}">View all transactions →</a></div>
+<div class="table-wrap"><table><thead><tr><th>Description</th><th>Date</th><th>Category</th><th class="align-right">Amount</th></tr></thead><tbody>{% for row in transactions %}<tr><td><div class="transaction-name"><span class="transaction-icon {{ row.kind }}">{{ '↗' if row.kind=='income' else '↘' }}</span><div><strong>{{ row.description }}</strong><small>{{ row.kind|title }}</small></div></div></td><td>{{ row.transaction_date }}</td><td><span class="category-chip">{{ row.category }}</span></td><td class="align-right amount {{ row.kind }}">{{ '+' if row.kind=='income' else '−' }}{{ currency_symbol }}{{ "{:,.2f}".format(row.amount) }}</td></tr>{% endfor %}</tbody></table></div></section>
+{% endif %}
+{% if goals %}
+<section class="panel search-results-panel"><div class="panel-heading"><div><h2>Savings goals</h2><p>Goals matching your search</p></div><a class="text-link" href="{{ url_for('goals') }}">Open goals →</a></div><div class="search-card-list">{% for goal in goals %}<a class="search-result-card" href="{{ url_for('goals') }}"><span class="search-result-icon">◎</span><span><strong>{{ goal.title }}</strong><small>{{ currency_symbol }}{{ "{:,.2f}".format(goal.saved_amount) }} saved of {{ currency_symbol }}{{ "{:,.2f}".format(goal.target_amount) }}</small></span><span class="search-result-arrow">↗</span></a>{% endfor %}</div></section>
+{% endif %}
+{% if budgets %}
+<section class="panel search-results-panel"><div class="panel-heading"><div><h2>Budgets</h2><p>Matching budget categories or months</p></div><a class="text-link" href="{{ url_for('budgets') }}">Open budgets →</a></div><div class="search-card-list">{% for budget in budgets %}<a class="search-result-card" href="{{ url_for('budgets') }}"><span class="search-result-icon">◷</span><span><strong>{{ budget.category }}</strong><small>{{ budget.month }} · {{ currency_symbol }}{{ "{:,.2f}".format(budget.amount) }} planned</small></span><span class="search-result-arrow">↗</span></a>{% endfor %}</div></section>
+{% endif %}
+{% if not result_count %}<section class="panel search-empty"><div class="empty-chart"><span>⌕</span><strong>No results found</strong><small>Try another description, category, payment method, savings goal or budget month.</small><a class="btn btn-soft" href="{{ url_for('dashboard') }}">Back to dashboard</a></div></section>{% endif %}
+{% endblock %}
