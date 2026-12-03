@@ -18,3 +18,5 @@ expenses.db-wal
 Thumbs.db
 .vscode/
 .idea/
+
+.env.example
