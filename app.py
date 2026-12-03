@@ -6,7 +6,7 @@ import csv
 import io
 import os
 import secrets
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from functools import wraps
 from pathlib import Path
@@ -167,6 +167,13 @@ def init_db():
             active INTEGER NOT NULL DEFAULT 1
         )
         """,
+        """
+        CREATE TABLE IF NOT EXISTS rate_limits (
+            key VARCHAR(160) PRIMARY KEY,
+            attempts INTEGER NOT NULL,
+            reset_at TIMESTAMP NOT NULL
+        )
+        """,
     ]
 
     with connect_db() as conn:
@@ -238,6 +245,49 @@ def login_required(view):
     return wrapped
 
 
+def rate_limit(limit=5, window_seconds=60):
+    def decorator(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            identifier = f"{request.endpoint}:{request.remote_addr}"
+            now = datetime.now()
+
+            row = db_query(
+                "SELECT attempts, reset_at FROM rate_limits WHERE key=?",
+                (identifier,),
+                one=True,
+            )
+
+            if row and row["reset_at"] > now:
+                if row["attempts"] >= limit:
+                    retry_after = int((row["reset_at"] - now).total_seconds())
+                    response = make_response(
+                        render_template("error.html", code=429, message="Too many requests. Please try again later."),
+                        429,
+                    )
+                    response.headers["Retry-After"] = str(max(retry_after, 1))
+                    return response
+                else:
+                    db_write(
+                        "UPDATE rate_limits SET attempts = attempts + 1 WHERE key=?",
+                        (identifier,),
+                    )
+            else:
+                reset_time = now + timedelta(seconds=window_seconds)
+                db_write(
+                    """
+                    INSERT INTO rate_limits(key, attempts, reset_at)
+                    VALUES(?, 1, ?)
+                    ON CONFLICT(key) DO UPDATE SET attempts=1, reset_at=EXCLUDED.reset_at
+                    """,
+                    (identifier, reset_time),
+                )
+
+            return view(*args, **kwargs)
+        return wrapped
+    return decorator
+
+
 def user_transaction(transaction_id):
     row = db_query(
         "SELECT * FROM transactions WHERE id=? AND user_id=?",
@@ -267,6 +317,7 @@ def security_headers(response):
         "X-Frame-Options": "SAMEORIGIN",
         "Referrer-Policy": "strict-origin-when-cross-origin",
         "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     }
     for key, value in headers.items():
         response.headers.setdefault(key, value)
@@ -286,6 +337,7 @@ def home():
 # AUTHENTICATION
 
 @app.route("/register", methods=["GET", "POST"])
+@rate_limit(limit=5, window_seconds=60)
 def register():
     if session.get("user_id"):
         return redirect(url_for("dashboard"))
@@ -311,7 +363,6 @@ def register():
                     (name, email, generate_password_hash(password)),
                 )
 
-                # Preserve and attach previously imported legacy records.
                 db_write(
                     "UPDATE transactions SET user_id=? WHERE user_id IS NULL",
                     (user_id,),
@@ -330,6 +381,7 @@ def register():
 
 
 @app.route("/login", methods=["GET", "POST"])
+@rate_limit(limit=5, window_seconds=60)
 def login():
     if session.get("user_id"):
         return redirect(url_for("dashboard"))
