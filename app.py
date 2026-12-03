@@ -94,13 +94,18 @@ def db_write(sql, params=()):
     sql = sql.replace("?", "%s").strip()
     is_insert = sql.upper().startswith("INSERT")
 
-    if is_insert:
+    # Only append RETURNING id for inserts on tables that have an id column
+    if is_insert and "RETURNING" not in sql.upper() and "RATE_LIMITS" not in sql.upper():
         sql = sql.rstrip(";") + " RETURNING id"
 
     with connect_db() as conn:
         with conn.cursor() as cur:
             cur.execute(sql, params)
-            new_id = cur.fetchone()["id"] if is_insert else None
+            new_id = None
+            if is_insert and "RETURNING" in sql.upper():
+                row = cur.fetchone()
+                if row and "id" in row:
+                    new_id = row["id"]
             return new_id, cur.rowcount
 
 
