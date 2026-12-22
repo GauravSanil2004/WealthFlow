@@ -2,15 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="WealthFlow personal finance dashboard — track income, expenses, budgets and savings goals.">
+  <meta name="description" content="WealthFlow personal finance dashboard — track income, expenses, budgets and savings goals">
   <title>{% block title %}WealthFlow{% endblock %} · WealthFlow</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2322d3ee'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='38' font-weight='700' text-anchor='middle' fill='%2308080c'%3EW%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   {% block head %}{% endblock %}
 </head>
-<body class="{% if not current_user %}auth-body{% endif %}">
+<body>
 {% if current_user %}
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
@@ -49,9 +50,33 @@
   </main>
 </div>
 {% else %}
-  {% with messages=get_flashed_messages(with_categories=true) %}{% if messages %}<div class="auth-flashes">{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+  {% with messages=get_flashed_messages(with_categories=true) %}{% if messages %}<div class="auth-flashes">{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}<button onclick="this.parentElement.remove()" aria-label="Dismiss">×</button></div>{% endfor %}</div>{% endif %}{% endwith %}
   {% block auth_content %}{% endblock %}
 {% endif %}
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js" integrity="sha384-mZLF4UVrpi/QTWPA7BjNPEnkIfRFn4ZEO3Qt/HFklTJBj/gBOV8G3HcKn4NfQblz" crossorigin="anonymous"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script>
+  function showNotification(message, type) {
+    const tone = type === "success" ? "success" : (type === "error" ? "error" : "info");
+    const container = document.createElement("div");
+    container.className = `flash ${tone} live-toast`;
+    const text = document.createElement("span");
+    text.textContent = message;
+    const close = document.createElement("button");
+    close.type = "button";
+    close.setAttribute("aria-label", "Dismiss");
+    close.textContent = "×";
+    close.addEventListener("click", () => container.remove());
+    container.append(text, close);
+    document.body.appendChild(container);
+    setTimeout(() => container.remove(), 5000);
+  }
+  if (typeof io === "function") {
+    const socket = io();
+    socket.on("notification", data => {
+      if (data && data.message) showNotification(data.message, data.type || "info");
+    });
+  }
+</script>
 {% block scripts %}{% endblock %}
 </body></html>

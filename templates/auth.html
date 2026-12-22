@@ -1,2 +1,71 @@
-{% extends "base.html" %}{% block title %}{{ 'Create account' if mode=='register' else 'Sign in' }}{% endblock %}
-{% block auth_content %}<main class="auth-layout"><div class="auth-showcase"><a class="brand" href="{{ url_for('login') }}"><span class="brand-mark">W</span><span>wealth<span class="brand-light">flow</span></span></a><div class="showcase-copy"><div class="eyebrow">CLARITY FOR EVERY RUPEE</div><h1>Make every<br><em>money move</em><br>with confidence.</h1><p>Understand your spending, build better habits, and make progress towards the things that matter.</p><div class="showcase-metrics"><div><strong>01</strong><span>Track cash flow</span></div><div><strong>02</strong><span>Plan your budget</span></div><div><strong>03</strong><span>Grow your savings</span></div></div></div><div class="showcase-footer">A calmer way to manage your money.</div></div><div class="auth-form-side"><div class="auth-card"><div class="eyebrow">{{ 'GET STARTED' if mode=='register' else 'WELCOME BACK' }}</div><h2>{{ 'Create your account' if mode=='register' else 'Sign in to WealthFlow' }}</h2><p class="auth-sub">{{ 'Start building a clearer picture of your finances.' if mode=='register' else 'Your personal finance dashboard is waiting.' }}</p><form method="post" class="auth-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if mode=='register' %}<label class="field"><span>Your name</span><input name="name" autocomplete="name" placeholder="e.g. Alex Morgan" required minlength="2" maxlength="80"></label>{% endif %}<label class="field"><span>Email address</span><input type="email" name="email" autocomplete="email" placeholder="you@example.com" required></label><label class="field"><span>Password</span><input type="password" name="password" autocomplete="{{ 'new-password' if mode=='register' else 'current-password' }}" placeholder="{{ 'At least 8 characters' if mode=='register' else 'Enter your password' }}" required {% if mode=='register' %}minlength="8"{% endif %}></label><button class="btn btn-primary auth-submit" type="submit">{{ 'Create account' if mode=='register' else 'Sign in' }} <span>→</span></button></form><div class="auth-switch">{% if mode=='register' %}Already have an account? <a href="{{ url_for('login') }}">Sign in</a>{% else %}New to WealthFlow? <a href="{{ url_for('register') }}">Create an account</a>{% endif %}</div><div class="privacy-note">🔒 Your financial records are private to your account.</div></div></div></main>{% endblock %}
+{% extends "base.html" %}
+{% block title %}{{ {'register': 'Create account', 'login': 'Sign in', 'forgot_password': 'Forgot password', 'reset_password': 'Reset password'}.get(mode, 'Sign in') }}{% endblock %}
+{% block auth_content %}
+<main class="auth-layout">
+  <div class="auth-showcase">
+    <a class="brand" href="{{ url_for('login') }}"><span class="brand-mark">W</span><span>wealth<span class="brand-light">flow</span></span></a>
+    <div class="showcase-copy">
+      <div class="eyebrow">CLARITY FOR EVERY RUPEE</div>
+      <h1>Make every<br><em>money move</em><br>with confidence.</h1>
+      <p>Understand your spending, build better habits, and make progress towards the things that matter.</p>
+      <div class="showcase-metrics">
+        <div><strong>01</strong><span>Track cash flow</span></div>
+        <div><strong>02</strong><span>Plan your budget</span></div>
+        <div><strong>03</strong><span>Grow your savings</span></div>
+      </div>
+    </div>
+    <div class="showcase-footer">A calmer way to manage your money.</div>
+  </div>
+  <div class="auth-form-side">
+    <div class="auth-card">
+      {% if mode == 'register' %}
+        <div class="eyebrow">GET STARTED</div>
+        <h2>Create your account</h2>
+        <p class="auth-sub">Start building a clearer picture of your finances.</p>
+        <form method="post" action="{{ url_for('register') }}" class="auth-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="field"><span>Your name</span><input name="name" autocomplete="name" placeholder="e.g. Alex Morgan" required minlength="2" maxlength="80"></label>
+          <label class="field"><span>Email address</span><input type="email" name="email" autocomplete="email" placeholder="you@example.com" required></label>
+          <label class="field"><span>Password</span><input type="password" name="password" autocomplete="new-password" placeholder="At least 8 characters" required minlength="8"></label>
+          <button class="btn btn-primary auth-submit" type="submit">Create account <span>→</span></button>
+        </form>
+        <div class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></div>
+      {% elif mode == 'forgot_password' %}
+        <div class="eyebrow">PASSWORD RECOVERY</div>
+        <h2>Forgot your password?</h2>
+        <p class="auth-sub">Enter the email associated with your account and we'll generate a password reset link.</p>
+        <form method="post" action="{{ url_for('forgot_password') }}" class="auth-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="field"><span>Email address</span><input type="email" name="email" autocomplete="email" placeholder="you@example.com" required></label>
+          <button class="btn btn-primary auth-submit" type="submit">Send reset link <span>→</span></button>
+        </form>
+        <div class="auth-switch">Remembered your password? <a href="{{ url_for('login') }}">Sign in</a></div>
+      {% elif mode == 'reset_password' %}
+        <div class="eyebrow">NEW PASSWORD</div>
+        <h2>Choose a new password</h2>
+        <p class="auth-sub">Enter and confirm a new password for your WealthFlow account.</p>
+        <form method="post" action="{{ url_for('reset_password', token=token) }}" class="auth-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="field"><span>New password</span><input type="password" name="password" autocomplete="new-password" placeholder="At least 8 characters" required minlength="8"></label>
+          <label class="field"><span>Confirm password</span><input type="password" name="confirm_password" autocomplete="new-password" placeholder="Repeat your new password" required minlength="8"></label>
+          <button class="btn btn-primary auth-submit" type="submit">Reset password <span>→</span></button>
+        </form>
+        <div class="auth-switch"><a href="{{ url_for('login') }}">Back to sign in</a></div>
+      {% else %}
+        <div class="eyebrow">WELCOME BACK</div>
+        <h2>Sign in to WealthFlow</h2>
+        <p class="auth-sub">Your personal finance dashboard is waiting.</p>
+        <form method="post" action="{{ url_for('login') }}" class="auth-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="field"><span>Email address</span><input type="email" name="email" autocomplete="email" placeholder="you@example.com" required></label>
+          <label class="field"><span>Password</span><input type="password" name="password" autocomplete="current-password" placeholder="Enter your password" required></label>
+          <button class="btn btn-primary auth-submit" type="submit">Sign in <span>→</span></button>
+        </form>
+        <p class="auth-sub auth-forgot">Forgot your password? <a href="{{ url_for('forgot_password') }}">Reset here</a></p>
+        <div class="auth-switch">New to WealthFlow? <a href="{{ url_for('register') }}">Create an account</a></div>
+      {% endif %}
+      <div class="privacy-note">🔒 Your financial records are private to your account.</div>
+    </div>
+  </div>
+</main>
+{% endblock %}

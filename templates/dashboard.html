@@ -49,6 +49,6 @@
 {% endblock %}
 {% block scripts %}<script>
 const trendLabels={{ trend_labels|tojson }}, trendIncome={{ trend_income|tojson }}, trendExpenses={{ trend_expenses|tojson }};
-const catLabels={{ category_rows|map(attribute='category')|list|tojson }}, catValues={{ category_rows|map(attribute='total')|list|tojson }};
+const catLabels={{ category_rows|map(attribute='category')|list|tojson }}, catValues={{ category_rows|map(attribute='total')|map('float')|list|tojson }};
 window.addEventListener('DOMContentLoaded',()=>{if(document.getElementById('cashFlowChart'))wealthFlowCashFlow('cashFlowChart',trendLabels,trendIncome,trendExpenses);if(catLabels.length)wealthFlowDonut('categoryChart',catLabels,catValues);});
 </script>{% endblock %}
