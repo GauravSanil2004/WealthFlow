@@ -249,17 +249,22 @@ def current_user():
     if not user_id:
         return None
 
-    return db_query(
+    user = db_query(
         "SELECT id, name, email FROM users WHERE id=?",
         (user_id,),
         one=True,
     )
+    if user is None:
+        # The account was deleted while the browser still had a session cookie.
+        session.pop("user_id", None)
+    return user
 
 
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
-        if not session.get("user_id"):
+        if current_user() is None:
+            session.pop("user_id", None)
             flash("Please sign in to access your finance dashboard.", "info")
             return redirect(url_for("login", next=request.path))
         return view(*args, **kwargs)
@@ -380,7 +385,7 @@ def security_headers(response):
 @app.route("/")
 def home():
     return redirect(
-        url_for("dashboard") if session.get("user_id")
+        url_for("dashboard") if current_user()
         else url_for("login")
     )
 
@@ -390,7 +395,7 @@ def home():
 @app.route("/register", methods=["GET", "POST"])
 @rate_limit(limit=5, window_seconds=60)
 def register():
-    if session.get("user_id"):
+    if current_user():
         return redirect(url_for("dashboard"))
 
     if request.method == "POST":
@@ -434,7 +439,7 @@ def register():
 @app.route("/login", methods=["GET", "POST"])
 @rate_limit(limit=5, window_seconds=60)
 def login():
-    if session.get("user_id"):
+    if current_user():
         return redirect(url_for("dashboard"))
 
     if request.method == "POST":
@@ -1176,7 +1181,8 @@ def not_found(error):
 
 @socketio.on("connect")
 def handle_connect():
-    emit("notification", {"message": "Real-time updates connected.", "type": "info"})
+    # Connected silently; notifications are emitted only for real events.
+    pass
 
 
 @socketio.on("disconnect")

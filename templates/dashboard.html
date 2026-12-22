@@ -18,7 +18,7 @@
  <section class="panel">
   <div class="panel-heading"><div><h2>Expense categories</h2><p>Spending breakdown for {{ selected_month }}</p></div><a class="icon-link" href="{{ url_for('reports',month=selected_month) }}">↗</a></div>
   {% if category_rows %}<div class="chart-wrap chart-donut"><canvas id="categoryChart"></canvas></div>
-  <div class="category-legend">{% for row in category_rows[:5] %}<div><span class="legend-name"><i style="--dot:{{ ['#8ea9ff','#62d6b1','#f4b86a','#c59aff','#f18491'][loop.index0] }}"></i>{{ row.category }}</span><b>{{ currency_symbol }}{{ "{:,.0f}".format(row.total) }}</b></div>{% endfor %}</div>
+  <div class="category-legend">{% for row in category_rows[:5] %}<div><span class="legend-name"><i style="--dot:{{ ['#2f5f9c','#d98a3d','#3b8a63','#c25b4e','#c9a54a'][loop.index0] }}"></i>{{ row.category }}</span><b>{{ currency_symbol }}{{ "{:,.0f}".format(row.total) }}</b></div>{% endfor %}</div>
   {% else %}<div class="empty-chart"><span>◌</span><strong>No expense data yet</strong><small>Add an expense to see your category breakdown.</small></div>{% endif %}
  </section>
  <section class="panel panel-large">
